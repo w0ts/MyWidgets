@@ -42,6 +42,9 @@ struct Account: Codable, Identifiable {
         // Distinct from a real logout: the refresh token is still good, so
         // running any claude command renews the access token.
         case "token_stale": return "stale · run claude"
+        // Not fetched on purpose: another account names the same Keychain item,
+        // so whatever came back would be the wrong account's usage.
+        case "duplicate_keychain": return "duplicate keychain item"
         default: return error
         }
     }
@@ -65,17 +68,21 @@ struct QuotaGauge: Codable {
 
     var fraction: Double { Double(percent ?? 0) / 100.0 }
 
+    /// Continuous green → yellow → orange → red ramp on the percentage (flat
+    /// green below `QuotaRamp.floor`). A server-declared "critical" pins red
+    /// even when the number itself hasn't got there yet.
     var color: Color {
-        switch severity {
-        case "critical": return .red
-        case "warning": return .orange
-        default:
-            // Fall back to threshold colouring when severity is plain "normal".
-            switch percent ?? 0 {
-            case ..<70: return .green
-            case ..<90: return .orange
-            default: return .red
-            }
+        severity == "critical" ? QuotaRamp.color(100) : QuotaRamp.color(Double(percent ?? 0))
+    }
+
+    /// Colors along the drawn arc: a short sweep landing on `color`, so a high
+    /// ring reads orange → red rather than one flat tone. Below the ramp floor
+    /// every sample is the same green and the arc looks plain.
+    var arcColors: [Color] {
+        if severity == "critical" { return [QuotaRamp.color(88), QuotaRamp.color(100)] }
+        let p = Double(percent ?? 0)
+        return stride(from: 0.0, through: 1.0, by: 0.25).map {
+            QuotaRamp.color(p * (0.8 + 0.2 * $0))
         }
     }
 

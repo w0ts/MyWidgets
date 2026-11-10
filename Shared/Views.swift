@@ -16,7 +16,12 @@ func resetText(_ date: Date?, now: Date = Date()) -> String? {
 
 /// Shared column geometry so the header labels line up with the ring columns.
 enum RowMetrics {
-    static func ring(_ compact: Bool) -> CGFloat { compact ? 40 : 48 }
+    /// Medium widget with 4+ accounts: shrink rings and text so every row fits.
+    /// Three or fewer keep the regular compact sizes.
+    static let denseFrom = 4
+    static func isDense(_ count: Int) -> Bool { count >= denseFrom }
+
+    static func ring(_ compact: Bool, dense: Bool = false) -> CGFloat { dense ? 33 : (compact ? 40 : 48) }
     static func clusterSpacing(_ compact: Bool) -> CGFloat { compact ? 6 : 8 }
     static func rowSpacing(_ compact: Bool) -> CGFloat { compact ? 10 : 12 }
     static func infoWidth(_ compact: Bool) -> CGFloat { compact ? 104 : 132 }
@@ -32,6 +37,15 @@ struct RingGauge: View {
 
     private var lineWidth: CGFloat { max(3, size * 0.16) }
 
+    /// The arc is shaded along its own sweep so it ends on the ramp color
+    /// instead of being painted one flat tone.
+    private var arcShading: AngularGradient {
+        AngularGradient(gradient: Gradient(colors: gauge.arcColors),
+                        center: .center,
+                        startAngle: .degrees(0),
+                        endAngle: .degrees(360 * max(0.001, gauge.fraction)))
+    }
+
     var body: some View {
         VStack(spacing: size * 0.09) {
             if showTitle {
@@ -44,7 +58,7 @@ struct RingGauge: View {
                 Circle().stroke(Color.primary.opacity(0.12), lineWidth: lineWidth)
                 Circle()
                     .trim(from: 0, to: max(0.001, gauge.fraction))
-                    .stroke(gauge.color,
+                    .stroke(arcShading,
                             style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 Text(gauge.percent.map { "\($0)" } ?? "–")
@@ -70,13 +84,14 @@ struct RingGauge: View {
 struct ColumnHeader: View {
     var compact: Bool = false
     var tight: Bool = false   // widget: rings clustered; app: spread across width
+    var dense: Bool = false   // 4+ accounts in the medium widget
 
     var body: some View {
         if tight {
             HStack(spacing: RowMetrics.clusterSpacing(compact)) {
-                label("5h").frame(width: RowMetrics.ring(compact))
-                label("Week").frame(width: RowMetrics.ring(compact))
-                label("Fable").frame(width: RowMetrics.ring(compact))
+                label("5h").frame(width: RowMetrics.ring(compact, dense: dense))
+                label("Week").frame(width: RowMetrics.ring(compact, dense: dense))
+                label("Fable").frame(width: RowMetrics.ring(compact, dense: dense))
                 Spacer(minLength: 0)
             }
         } else {
@@ -90,8 +105,9 @@ struct ColumnHeader: View {
     }
     private func label(_ t: String) -> some View {
         Text(t)
-            .font(.system(size: compact ? 11 : 12, weight: .semibold, design: .rounded))
+            .font(.system(size: dense ? 11 : (compact ? 11 : 12), weight: .semibold, design: .rounded))
             .foregroundStyle(.secondary)
+            .lineLimit(1).minimumScaleFactor(0.6)
     }
 }
 
@@ -102,8 +118,9 @@ struct AccountRow: View {
     var isBest: Bool = false
     var compact: Bool = false
     var tight: Bool = false   // widget: rings clustered; app: spread across width
+    var dense: Bool = false   // 4+ accounts in the medium widget
 
-    private var ringSize: CGFloat { RowMetrics.ring(compact) }
+    private var ringSize: CGFloat { RowMetrics.ring(compact, dense: dense) }
 
     var body: some View {
         HStack(alignment: .center, spacing: RowMetrics.rowSpacing(compact)) {
@@ -130,17 +147,17 @@ struct AccountRow: View {
     }
 
     private var infoColumn: some View {
-        VStack(alignment: .leading, spacing: compact ? 3 : 4) {
+        VStack(alignment: .leading, spacing: dense ? 0 : (compact ? 3 : 4)) {
             nameLine.lineLimit(1).minimumScaleFactor(0.6)
             if let status = account.statusText {
                 Label(status, systemImage: "exclamationmark.triangle.fill")
-                    .font(.system(size: compact ? 9 : 11, weight: .semibold))
+                    .font(.system(size: dense ? 10 : (compact ? 9 : 11), weight: .semibold))
                     .foregroundStyle(.orange).lineLimit(1).minimumScaleFactor(0.7)
             } else if tight {
                 // Widget: both resets on one line — there's room on the right.
                 HStack(spacing: 10) {
-                    ResetLine(label: "5h", gauge: account.fiveHour, compact: compact)
-                    ResetLine(label: "", gauge: account.week, compact: compact)
+                    ResetLine(label: "5h", gauge: account.fiveHour, compact: compact, dense: dense)
+                    ResetLine(label: "", gauge: account.week, compact: compact, dense: dense)
                 }
             } else {
                 ResetLine(label: "5h", gauge: account.fiveHour, compact: compact)
@@ -152,7 +169,7 @@ struct AccountRow: View {
     // Friendly name (+ ✓ when best).
     private var nameLine: Text {
         let name = Text(account.displayName)
-            .font(.system(size: compact ? 16 : 16, weight: .bold))
+            .font(.system(size: dense ? 15 : 16, weight: .bold))
         guard isBest else { return name }
         let seal = Text(Image(systemName: "checkmark.seal.fill")).foregroundColor(.green)
         return Text("\(name)  \(seal)")
@@ -164,9 +181,10 @@ struct ResetLine: View {
     let label: String
     let gauge: QuotaGauge
     var compact: Bool = false
+    var dense: Bool = false
 
     var body: some View {
-        let sz: CGFloat = compact ? 13 : 13.5
+        let sz: CGFloat = dense ? 10 : (compact ? 13 : 13.5)
         HStack(spacing: 4) {
             if !label.isEmpty {
                 Text(label)

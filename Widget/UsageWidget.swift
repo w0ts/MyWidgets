@@ -47,13 +47,14 @@ struct UsageMediumView: View {
     var body: some View {
         if let snap = snapshot {
             let bestID = Ranking.bestAccountID(snap.accounts)
+            let dense = RowMetrics.isDense(snap.accounts.count)
             VStack(alignment: .leading, spacing: 0) {
-                ColumnHeader(compact: true, tight: true)
+                ColumnHeader(compact: true, tight: true, dense: dense)
                 ForEach(snap.accounts) { acc in
-                    Spacer(minLength: 6)
-                    AccountRow(account: acc, isBest: acc.id == bestID, compact: true, tight: true)
+                    Spacer(minLength: dense ? 2 : 6)
+                    AccountRow(account: acc, isBest: acc.id == bestID, compact: true, tight: true, dense: dense)
                 }
-                Spacer(minLength: 6)
+                Spacer(minLength: dense ? 2 : 6)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         } else {

@@ -75,6 +75,52 @@ enum Pal {
     static let bg        = dyn("#f2f2f7", "#1c1c1e")
 }
 
+// MARK: - Continuous ramp (the Claude quota rings)
+
+/// A green → yellow → orange → red ride for a 0–100 percentage.
+///
+/// Flat green up to `floor`, then blended between the palette stops so the ring
+/// shifts a little every couple of points instead of jumping at two thresholds.
+/// Light and dark variants are blended separately, so what comes out is still a
+/// dynamic color that repaints on a theme switch.
+enum QuotaRamp {
+    /// Below this the ring stays plain green — nothing to worry about yet.
+    static let floor: Double = 50
+
+    // The light column is brighter than Pal's text colors on purpose: a blend
+    // between two *dark* stops lands on mud (dark yellow is olive), and these
+    // are painted as a thick ring plus one bold number, not as body text.
+    private static let stops: [(at: Double, light: String, dark: String)] = [
+        (50,  "#1eb14b", "#30d158"),   // green
+        (72,  "#e8ac00", "#ffd60a"),   // gold
+        (88,  "#f57c0a", "#ff9f0a"),   // orange
+        (100, "#e5202c", "#ff453a"),   // red
+    ]
+
+    static func color(_ percent: Double) -> Color {
+        let p = min(100, max(0, percent))
+        guard p > floor else { return dyn(stops[0].light, stops[0].dark) }
+        guard let i = stops.firstIndex(where: { p <= $0.at }), i > 0 else {
+            return dyn(stops[stops.count - 1].light, stops[stops.count - 1].dark)
+        }
+        let lo = stops[i - 1], hi = stops[i]
+        let t = (p - lo.at) / (hi.at - lo.at)
+        return dyn(blendHex(lo.light, hi.light, t), blendHex(lo.dark, hi.dark, t))
+    }
+}
+
+/// Linear sRGB blend of two "#rrggbb" strings, returned in the same form.
+private func blendHex(_ a: String, _ b: String, _ t: Double) -> String {
+    let mixed = zip(hexChannels(a), hexChannels(b)).map { UInt64(($0 + ($1 - $0) * t).rounded()) }
+    return "#" + mixed.map { String(format: "%02x", $0) }.joined()
+}
+
+private func hexChannels(_ hex: String) -> [Double] {
+    var v: UInt64 = 0
+    Scanner(string: String(hex.dropFirst())).scanHexInt64(&v)
+    return [Double((v >> 16) & 0xff), Double((v >> 8) & 0xff), Double(v & 0xff)]
+}
+
 // MARK: - Color scales (same thresholds as the iOS widget)
 
 func windColor(_ v: Double?) -> Color {

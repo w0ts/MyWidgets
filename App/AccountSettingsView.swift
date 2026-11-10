@@ -14,7 +14,7 @@ struct AccountSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Claude accounts").font(.headline)
-                Text("Each account is read from a Claude Code Keychain item. The default login uses “Claude Code-credentials”; extra accounts (CLAUDE_CONFIG_DIR setups) use a suffixed item name.")
+                Text("Each account is read from a Claude Code Keychain item, named after the CLAUDE_CONFIG_DIR it logs in from. A login with that variable unset writes the bare “Claude Code-credentials”, shared with every Claude desktop app; any pinned directory — “~/.claude” included — gets a suffixed name. For ~/.claude both names are tried.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -24,7 +24,8 @@ struct AccountSettingsView: View {
                     addLabel: "Add account",
                     newItem: {
                         AccountSpec(label: "New account", cli: "claude",
-                                    keychainService: "Claude Code-credentials")
+                                    keychainService:
+                                        AccountsConfig.suggestedKeychainService(forCLI: "claude"))
                     },
                     header: { spec in
                         TextField("Label", text: spec.label)

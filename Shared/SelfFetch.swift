@@ -70,6 +70,28 @@ enum SelfFetch {
         return Credential(token: tok, expiresAt: expiry)
     }
 
+    /// The item that actually holds this account's token, and its credential.
+    ///
+    /// A `~/.claude` login writes one of two item names depending on whether
+    /// `CLAUDE_CONFIG_DIR` was pinned at it or left unset, so the configured
+    /// name can be the empty half of that pair — sitting on a token that
+    /// nothing renews while the live one is next door. Take the first candidate
+    /// with a usable token, falling back to the configured name so an
+    /// all-expired account still reports against the item it names.
+    ///
+    /// Both names describe one directory, so the fallback is the same login —
+    /// unless a desktop app has claimed the bare item for a *different* account,
+    /// which is why a usable configured item always wins over its sibling.
+    static func resolvedCredential(for service: String) -> (item: String, cred: Credential)? {
+        var firstFound: (item: String, cred: Credential)?
+        for name in AccountsConfig.keychainCandidates(forService: service) {
+            guard let cred = credential(for: name) else { continue }
+            if !cred.isExpired { return (name, cred) }
+            if firstFound == nil { firstFound = (name, cred) }
+        }
+        return firstFound
+    }
+
     // MARK: - Usage endpoint
 
     static func usage(token: String) -> (Int, RawUsage?) {
@@ -120,7 +142,17 @@ enum SelfFetch {
         var accounts: [Account] = []
         var anySuccess = false
 
-        for spec in AccountsConfig.load() {
+        let specs = AccountsConfig.load()
+        // Resolve every account to a real Keychain item first: two accounts
+        // landing on one item fetch the same token twice and render as two
+        // accounts with identical numbers — plausible-looking data belonging to
+        // whichever account owns that item. Say so instead. Checked on the
+        // resolved name, not the configured one, since two different configured
+        // names can resolve to the same item.
+        let resolved = specs.map { resolvedCredential(for: $0.keychainService) }
+        let duplicated = AccountsConfig.duplicates(in: resolved.compactMap { $0?.item })
+
+        for (i, spec) in specs.enumerated() {
             let old = previous?.accounts.first { $0.id == spec.id }
             var acc = Account(
                 id: spec.id, cli: spec.cli, loggedIn: false,
@@ -131,8 +163,13 @@ enum SelfFetch {
                 fable: QuotaGauge(percent: nil, severity: "normal", resetsAt: nil),
                 activeKind: nil)
 
-            guard let cred = credential(for: spec.keychainService) else {
+            guard let (item, cred) = resolved[i] else {
                 acc.error = old?.error == nil && old != nil ? "session_expired" : "logged_out"
+                accounts.append(acc)
+                continue
+            }
+            if duplicated.contains(item) {
+                acc.error = "duplicate_keychain"
                 accounts.append(acc)
                 continue
             }
