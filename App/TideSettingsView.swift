@@ -18,7 +18,7 @@ struct TideSettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Tide").font(.headline)
-                Text("Curve, high/low times and the French coefficient, computed on-device from the bundled harmonic port catalog — no network at all. “maree.info id” only sets the page a click opens. Thresholds draw one line each; the first is the primary one on the compact faces.")
+                Text("Curve, high/low times and the French coefficient, computed on-device from the bundled harmonic port catalog — no network at all. “maree.info id” only sets the page a click opens. Thresholds draw one line each; the first is the primary one on the compact faces. Not for navigation. Port data: XTide / OpenCPN, for non-commercial use only; UK ports derived from British Oceanographic Data Centre sea level data, and not the same as the Proudman Laboratory's own predictions.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

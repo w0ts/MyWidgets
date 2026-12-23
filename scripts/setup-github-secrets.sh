@@ -65,4 +65,4 @@ gh secret set MACOS_CERTIFICATE_P12 --repo "$REPO" --body "$(base64 -i "$P12")"
 
 echo
 echo "Done. Cut a release with:"
-echo "  git tag v2.0.0 && git push origin v2.0.0"
+echo "  git tag vX.Y.Z && git push origin vX.Y.Z"

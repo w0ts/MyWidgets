@@ -15,8 +15,14 @@ settings:
   base:
     DEVELOPMENT_TEAM: ${DEVELOPMENT_TEAM}
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "2.0"
-    CURRENT_PROJECT_VERSION: "95"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "96"
+
+# "Update to …" and its installer, shared by the w0ts Mac apps.
+packages:
+  mac-app-kit:
+    url: https://github.com/w0ts/mac-app-kit
+    exactVersion: 1.0.1
 
 # Two multiplatform targets — one app and one widget extension, each building for
 # both macOS and iOS from the same sources. Platform differences live in the
@@ -104,6 +110,9 @@ targets:
     dependencies:
       - target: MyWidgetsWidget
         embed: true
+      - package: mac-app-kit
+        product: AppUpdater
+        destinationFilters: [macOS]
       # The watch companion rides inside the iOS app only — macOS has no watch.
       # The explicit copyPhase is what lands it in the "Watch" directory of the
       # app bundle (Xcode's "Embed Watch Content" phase); without it xcodegen

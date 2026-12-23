@@ -1,0 +1,24 @@
+name: Release
+
+# A tag vX.Y.Z tests, builds, signs, notarizes and publishes the app: see w0ts/mac-app-kit, shared by the w0ts Mac apps.
+# Started by hand it publishes nothing: the files are an artifact.
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    permissions:
+      contents: write
+    uses: w0ts/mac-app-kit/.github/workflows/release.yml@v1
+    with:
+      # The bundle prefix is not a secret, but it must be set: without it configure.sh falls back to the placeholder of
+      # build.env.example, and the app gets another identity and App Group than the installed ones.
+      build: BUNDLE_PREFIX=com.motscousus APP_NAME=MyWidgets scripts/build-release.sh
+    secrets: inherit

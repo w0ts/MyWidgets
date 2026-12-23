@@ -1,0 +1,13 @@
+{
+  "name": "My Widgets",
+  "app": "dist-app/MyWidgets.app",
+  "file": "My-Widgets-v{version}",
+  "extras": "licences",
+  "dmg": {
+    "accent": "#3d8bfd",
+    "icon": "AppIcon.icns",
+    "extras": [
+      "Licences"
+    ]
+  }
+}

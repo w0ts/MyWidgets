@@ -1,6 +1,7 @@
 import SwiftUI
 import WidgetKit
 #if os(macOS)
+import AppUpdater
 import ServiceManagement
 #else
 import UIKit
@@ -13,6 +14,8 @@ import UIKit
 struct MyWidgetsApp: App {
     #if os(macOS)
     @StateObject private var model = UsageAppModel()
+    @State private var updater = Updater(UpdateSource(
+        name: "My Widgets", repo: "w0ts/MyWidgets", zipPrefix: "My-Widgets-", bundle: "MyWidgets.app"))
     #endif
     #if os(iOS)
     @Environment(\.scenePhase) private var scenePhase
@@ -22,6 +25,7 @@ struct MyWidgetsApp: App {
     init() {
         #if os(macOS)
         unregisterLoginItem()
+        updater.start()
         #else
         PhoneWatchSync.shared.start()
         #endif
@@ -35,10 +39,25 @@ struct MyWidgetsApp: App {
                 .onOpenURL(perform: handle)
         }
         .windowResizability(.contentSize)
+        .commands {
+            CommandGroup(after: .appInfo) {
+                if let title = updater.updateTitle {
+                    Button(title) { updater.install() }.disabled(updater.installing)
+                }
+                Toggle("Check for Updates", isOn: Binding(get: { updater.isEnabled }, set: { _ in updater.toggle() }))
+            }
+        }
 
         // … plus the menu-bar panel for quick glances at Claude usage.
         MenuBarExtra {
-            PanelView(model: model)
+            VStack(spacing: 0) {
+                if let title = updater.updateTitle {
+                    Button { updater.install() } label: { Label(title, systemImage: "arrow.down.circle") }
+                        .disabled(updater.installing)
+                        .padding(.top, 14)
+                }
+                PanelView(model: model)
+            }
         } label: {
             if let best = model.snapshot.flatMap({ Ranking.best($0.accounts) }) {
                 Image(systemName: "gauge.with.dots.needle.33percent")

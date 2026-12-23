@@ -7,6 +7,8 @@
 .build*/
 build/
 dist/
+dist-app/
+licences/
 DerivedData/
 
 # Secrets: signing identity + notarization credentials

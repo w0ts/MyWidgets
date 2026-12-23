@@ -16,7 +16,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-envval() { grep "^$1=" "$2" 2>/dev/null | head -1 | cut -d= -f2-; }
+# Prints nothing when the file or the key is not there: that is normal (a fresh clone, CI), not an error.
+envval() { [ ! -f "$2" ] || sed -n "s/^$1=//p" "$2" | head -1; }
 
 for key in BUNDLE_PREFIX APP_NAME DEVELOPMENT_TEAM \
            IOS_BUNDLE_PREFIX IOS_DEVELOPMENT_TEAM IOS_APP_GROUPS; do
@@ -155,7 +156,8 @@ fi
 # Static data (not config) always rides the bundle: the tide-port catalog
 # (extracted from the OpenCPN/XTide harmonic files) and Brest's constituents
 # (coefficient) — tide synthesis needs these offline on a fresh install.
-cp data/tideports.json data/tidebrest.json BundledConfig/ 2>/dev/null || true
+# Their notice goes along: the data are not under the program's licence.
+cp data/tideports.json data/tidebrest.json data/TIDE-DATA-NOTICE.txt BundledConfig/
 
 # xcodegen expands ${VAR} in project.yml from the environment.
 xcodegen generate >/dev/null

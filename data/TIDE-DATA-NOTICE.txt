@@ -1,0 +1,26 @@
+Tide data in My Widgets
+=======================
+
+tideports.json and tidebrest.json hold harmonic constants for tide stations outside the United States. They were
+merged and converted from the HARMONIC and HARMONICS_NO_US files of XTide and OpenCPN. They are NOT covered by the MIT
+licence of the program.
+
+NON-COMMERCIAL USE ONLY. XTide's author passes the data for places outside the U.S. on for non-commercial use, and
+whoever redistributes them carries the responsibility. My Widgets is free of charge and must stay so while it ships
+them. To sell it, or anything built from it, remove these two files first.
+
+Conditions known for single countries (https://flaterco.com/xtide/harmonics_boilerplate.txt):
+
+- United Kingdom: some stations are derived from British Oceanographic Data Centre sea level data, by permission of the
+  Proudman Oceanographic Laboratory. The predictions made here are not the same as the Laboratory's own.
+- Canada: from Fisheries and Oceans Canada, for personal or public non-commercial use. This is not an official version
+  and was not made with its endorsement.
+- Netherlands: Rijkswaterstaat, non-commercial use only.
+- Germany: Bundesamt fuer Seeschifffahrt und Hydrographie, non-commercial use only, in freely available software.
+- Japan: original data set distributed with XTide by approval obtained by Toru Suzuki; distribution for profit needs the
+  approval of the Maritime Safety Agency.
+
+For the other countries no separate statement was found. If you hold rights in some of these data and want them removed,
+please open an issue: https://github.com/w0ts/MyWidgets/issues
+
+NOT FOR NAVIGATION. The data come without any warranty, and the predictions can be wrong.

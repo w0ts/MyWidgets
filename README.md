@@ -1,5 +1,8 @@
 # My Widgets
 
+**[Download for macOS](https://github.com/w0ts/MyWidgets/releases/latest)**: open the `.dmg`, drag the app into
+Applications. macOS 14 or later. It updates itself. iPhone, iPad and Watch: build it yourself, see below.
+
 Widgets for macOS, iOS and iPadOS: live metrics from your own Grafana, windguru
 forecasts, webcam frames, and Claude Code usage. Each widget fetches its own
 data, so nothing has to be running for them to stay fresh (the one exception is
@@ -107,7 +110,7 @@ is not committed.
 
 ```bash
 ./install.sh                  # macOS: build Release, install to /Applications, restart widgets
-./scripts/build-release.sh    # macOS: build + package dist/MyWidgets-<version>.dmg
+./scripts/build-release.sh    # macOS: build dist-app/MyWidgets.app
 ```
 
 It's one app, not two: a single multiplatform target builds for macOS, iOS and
@@ -132,15 +135,9 @@ both platforms' `.entitlements`, and the Xcode project). Values come from the
 environment, then `local-config/build.env`, then the committed
 `build.env.example` placeholders — so a fresh clone builds without setup.
 
-`build-release.sh` works with no Apple credentials — it ad-hoc signs, which is
+`build-release.sh` works with no Apple credentials: it ad-hoc signs, which is
 fine for local testing but will make Gatekeeper complain on another Mac. Set
-`DEVELOPER_ID_APP` for a real signed build, and all three `NOTARY_*` variables
-to also notarize and staple:
-
-```bash
-set -a; . ./.env.local; set +a     # see .env.local.example
-./scripts/build-release.sh
-```
+`DEVELOPER_ID_APP` for a real signed build.
 
 ### Forking
 
@@ -155,29 +152,18 @@ build time.
 
 ## Releasing
 
-Push a `v*` tag and GitHub Actions builds, signs, notarizes and attaches a
-`.dmg` to a Release:
+Bump the versions in `project.yml`, commit, and push a tag:
 
 ```bash
-git tag v2.0.0 && git push origin v2.0.0
+git tag v1.0.0 && git push origin v1.0.0
 ```
 
-The workflow (`.github/workflows/release-macos.yml`) needs these repository
-secrets, which `./scripts/setup-github-secrets.sh /path/to/cert.p12` will set
-for you from a local `.env.local`:
-
-| Secret | What it is |
-|---|---|
-| `MACOS_CERTIFICATE_P12` | base64 of your Developer ID Application `.p12` (cert **plus** private key) |
-| `MACOS_CERTIFICATE_PWD` | the password you set when exporting that `.p12` |
-| `DEVELOPER_ID_APP` | identity name, e.g. `Developer ID Application: Acme Oy (ABCDE12345)` |
-| `NOTARY_APPLE_ID` | Apple ID email |
-| `NOTARY_TEAM_ID` | 10-character Team ID |
-| `NOTARY_PASSWORD` | app-specific password from appleid.apple.com |
-
-The workflow signs in a throwaway keychain rather than the login keychain: a CI
-runner has no UI session, so signing against the login keychain fails with
-`errSecInternalComponent`.
+`.github/workflows/release.yml` hands over to
+[mac-app-kit](https://github.com/w0ts/mac-app-kit), shared by the w0ts Mac apps:
+it signs, notarizes and publishes a `.dmg` for people and a `.zip` for the app's
+own updater, which comes from there too. A fork needs the signing secrets listed
+in that workflow; `./scripts/setup-github-secrets.sh /path/to/cert.p12` sets them
+from a local `.env.local`.
 
 ## Layout
 
@@ -207,3 +193,9 @@ JSON file in the App Group container: `grafana.json`, `webcams.json`,
 Which entry a placed widget shows is *not* in those files — it's in the widget's
 own `WidgetConfigurationIntent` (`Widget/WidgetIntents.swift`), which is how one
 compiled widget kind can be added many times with different content.
+
+## Licence
+
+The code is [MIT](LICENSE). The tide data in `data/` are not: they come from
+XTide / OpenCPN and are for **non-commercial use only**. See
+[data/TIDE-DATA-NOTICE.txt](data/TIDE-DATA-NOTICE.txt). Not for navigation.
