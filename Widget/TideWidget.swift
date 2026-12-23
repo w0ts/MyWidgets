@@ -151,14 +151,17 @@ struct TideWidgetView: View {
         .containerBackground(for: .widget) { background }
     }
 
-    @ViewBuilder private var background: some View {
+    /// Lock screen families (iOS only), which draw no background.
+    private var isAccessory: Bool {
         #if os(iOS)
-        let accessory = family == .accessoryCircular || family == .accessoryRectangular
-            || family == .accessoryInline
+        family == .accessoryCircular || family == .accessoryRectangular || family == .accessoryInline
         #else
-        let accessory = false
+        false
         #endif
-        if accessory {
+    }
+
+    @ViewBuilder private var background: some View {
+        if isAccessory {
             Color.clear
         } else if entry.empty {
             Pal.bg
@@ -188,9 +191,10 @@ private struct TideHeader: View {
                 .filter { $0.isHigh && cal.isDate($0.date, inSameDayAs: entry.date) }
                 .compactMap(\.coefficient)
             if !coefs.isEmpty {
-                (Text("coef ").foregroundColor(Pal.gray)
-                    + Text(coefs.map(String.init).joined(separator: " · "))
-                    .foregroundColor(coefs.contains { $0 >= 90 } ? Pal.orange : .primary))
+                let name = Text("coef ").foregroundColor(Pal.gray)
+                let values = Text(coefs.map(String.init).joined(separator: " · "))
+                    .foregroundColor(coefs.contains { $0 >= 90 } ? Pal.orange : .primary)
+                Text("\(name)\(values)")
                     .font(.system(size: 12, weight: .medium))
             }
         }
