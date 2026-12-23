@@ -151,13 +151,11 @@ struct AccountRow: View {
 
     // Friendly name (+ ✓ when best).
     private var nameLine: Text {
-        var t = Text(account.displayName)
+        let name = Text(account.displayName)
             .font(.system(size: compact ? 16 : 16, weight: .bold))
-        if isBest {
-            t = t + Text("  ")
-                + Text(Image(systemName: "checkmark.seal.fill")).foregroundColor(.green)
-        }
-        return t
+        guard isBest else { return name }
+        let seal = Text(Image(systemName: "checkmark.seal.fill")).foregroundColor(.green)
+        return Text("\(name)  \(seal)")
     }
 }
 

@@ -241,7 +241,8 @@ struct SecondaryLine: View {
         r.secondaryLine.reduce(nil) { acc, item in
             let piece = Text(item.text).foregroundColor(r.color(item.role))
             guard let acc else { return piece }
-            return acc + Text(" · ").foregroundColor(Pal.gray) + piece
+            let separator = Text(" · ").foregroundColor(Pal.gray)
+            return Text("\(acc)\(separator)\(piece)")
         }
     }
 
